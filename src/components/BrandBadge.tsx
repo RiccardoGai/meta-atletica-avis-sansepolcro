@@ -7,7 +7,7 @@ export function BrandBadge({ brand, small = false }: { brand: Brand; small?: boo
   const ribbon = brand.ribbon === 'night' ? 'ribbon ribbon--night' : 'ribbon'
   return (
     <span className={`flex items-center ${small ? 'gap-2' : 'gap-4'}`}>
-      <span className={`grid flex-none place-items-center ${small ? 'h-7 w-8' : 'h-14 w-20'}`}>
+      <span className={`block flex-none ${small ? 'h-7 w-8' : 'h-14 w-20'}`}>
         {brand.logoPath && (
           <Image
             src={brand.logoPath}

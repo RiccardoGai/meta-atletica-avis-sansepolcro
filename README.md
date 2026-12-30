@@ -12,6 +12,15 @@ Private web app, used by one person, to prepare, approve and schedule Instagram 
 - The rules that must never break live in the database (`supabase/migrations`): changing an approved post sends it back to draft, `approve_post` always counts as the person (never call it from the MCP server), and a post that is going out is frozen.
 - Dates are stored in UTC and shown in Europe/Rome.
 
+## MCP server
+
+Claude prepares drafts through `/api/mcp` (`src/lib/mcp.ts`). There is no tool to approve, and Claude can only change drafts.
+
+- Access uses OAuth: Supabase Auth is the authorization server (OAuth server and dynamic registration on, authorization path `/oauth/consent`, site URL set to the address of the app).
+- Anyone can register a client with any name, so `/oauth/consent` grants access only to Claude's known addresses (`src/lib/oauth.ts`).
+- The tokens of OAuth clients carry `client_id`. The MCP server accepts only those, and the web app refuses them: otherwise Claude's token could be used to approve posts.
+- The person can take the access back from the Canali page.
+
 ## Local development
 
 Needs Node 22.18 or later and Docker.

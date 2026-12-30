@@ -4,11 +4,12 @@ import { useActionState } from 'react'
 
 import { signIn } from './actions'
 
-export function SignInForm() {
+export function SignInForm({ authorizationId }: { authorizationId: string | null }) {
   const [state, action, pending] = useActionState(signIn, { email: '', error: '' })
 
   return (
     <form action={action} className="mt-6 grid gap-5">
+      {authorizationId && <input type="hidden" name="authorization_id" value={authorizationId} />}
       <div>
         <label htmlFor="email" className="field-label">
           Email

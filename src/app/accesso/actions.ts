@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 
 import { isAuthorizedEmail } from '@/lib/access'
 import { env } from '@/lib/env'
+import { consentPath } from '@/lib/oauth'
 import { createSessionClient } from '@/lib/supabase'
 
 export interface SignInState {
@@ -22,7 +23,7 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error?.code === 'invalid_credentials') return refused
   if (error) return { email, error: 'Accesso non riuscito. Riprova tra qualche minuto.' }
-  redirect('/')
+  redirect(consentPath(formData.get('authorization_id')) ?? '/')
 }
 
 export async function signOut() {

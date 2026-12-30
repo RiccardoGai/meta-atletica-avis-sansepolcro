@@ -25,6 +25,13 @@ export async function createSessionClient() {
   })
 }
 
+/** Only for checking the tokens that arrive in a request header. */
+export function createTokenClient() {
+  return createClient(env('SUPABASE_URL'), env('SUPABASE_PUBLISHABLE_KEY'), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+}
+
 /** Full access to the data: the argument proves that the caller was checked. */
 export function createAdminClient(_access: Access) {
   return createClient(env('SUPABASE_URL'), env('SUPABASE_SECRET_KEY'), {

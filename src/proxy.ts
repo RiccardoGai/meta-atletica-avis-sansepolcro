@@ -25,11 +25,18 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims()
   if (!data && request.nextUrl.pathname !== '/accesso') {
-    return NextResponse.redirect(new URL('/accesso', request.url))
+    const signIn = new URL('/accesso', request.url)
+    // Claude's request for access comes back after signing in.
+    const authorizationId = request.nextUrl.searchParams.get('authorization_id')
+    if (request.nextUrl.pathname === '/oauth/consent' && authorizationId) {
+      signIn.searchParams.set('authorization_id', authorizationId)
+    }
+    return NextResponse.redirect(signIn)
   }
   return response
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|brands/|icon.svg).*)'],
+  // The MCP server and its metadata have no cookies: they check the token themselves (src/app/api/mcp/route.ts).
+  matcher: ['/((?!_next/static|_next/image|brands/|icon.svg|api/mcp$|\\.well-known/oauth-protected-resource).*)'],
 }

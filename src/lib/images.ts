@@ -43,7 +43,8 @@ export async function processUpload(access: Access, path: string): Promise<Store
   if (!INCOMING_PATH.test(path)) return null
   const store = createAdminClient(access).storage.from(BUCKET)
   const { data: original, error } = await store.download(path)
-  if (error) throw new Error(`Cannot read the uploaded file: ${error.message}`)
+  // Never uploaded, or already used.
+  if (error) return null
 
   let result
   try {
