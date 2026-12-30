@@ -30,7 +30,10 @@ export default async function MatchPagesPage({ searchParams }: PageProps<'/canal
   return (
     <>
       <h1 className="display text-[clamp(34px,4vw,48px)]">Collega le pagine</h1>
-      <p>Controlla che ogni società abbia la sua pagina: è lì che usciranno i post che approvi.</p>
+      <p>
+        Per ogni società scegli dove usciranno i post che approvi: la pagina Facebook e il profilo Instagram collegato a
+        quella pagina.
+      </p>
       {error && (
         <p role="alert" className="border-l-4 border-error bg-white p-4 text-heading">
           {error}
@@ -63,9 +66,11 @@ export default async function MatchPagesPage({ searchParams }: PageProps<'/canal
                           className="mt-[7px]"
                         />
                         <span className="min-w-0 break-words">
-                          <span className="block font-semibold text-heading">{page.name}</span>
-                          <span className="text-gray-600">
-                            {page.instagram ? `Instagram: @${page.instagram.username}` : 'Nessun Instagram collegato'}
+                          <span className="block font-semibold text-heading">Facebook: {page.name}</span>
+                          <span className="block font-semibold text-heading">
+                            {page.instagram
+                              ? `Instagram: @${page.instagram.username}`
+                              : 'Instagram: nessun profilo collegato'}
                           </span>
                         </span>
                       </label>
