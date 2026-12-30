@@ -37,8 +37,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
+  // The privacy page is public.
   // The MCP server, its metadata and the timer have no cookies: they check the token themselves (src/app/api).
   matcher: [
-    '/((?!_next/static|_next/image|brands/|icon.svg|api/mcp$|api/pubblica$|\\.well-known/oauth-protected-resource).*)',
+    '/((?!_next/static|_next/image|brands/|icon.svg|privacy$|api/mcp$|api/pubblica$|\\.well-known/oauth-protected-resource).*)',
   ],
 }
