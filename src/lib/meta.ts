@@ -33,7 +33,8 @@ export class MetaError extends Error {
   }
 }
 
-export function createMetaClient(token: string, fetchFn: Fetch = fetch): MetaClient {
+/** The token is null only for the requests that ask for one. */
+export function createMetaClient(token: string | null, fetchFn: Fetch = fetch): MetaClient {
   async function request<T>(method: 'GET' | 'POST', path: string, params: Params): Promise<T> {
     const query = new URLSearchParams(params)
     const isPost = method === 'POST'
@@ -45,7 +46,7 @@ export function createMetaClient(token: string, fetchFn: Fetch = fetch): MetaCli
       response = await fetchFn(url, {
         method,
         // In the header, so the token never ends up in a logged URL.
-        headers: { Authorization: `Bearer ${token}` },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: isPost ? query : undefined,
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       })
