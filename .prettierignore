@@ -20,6 +20,5 @@ design
 .env*
 
 # written by hand or by tools
-plan.md
 supabase/config.jsonc
 supabase/.temp

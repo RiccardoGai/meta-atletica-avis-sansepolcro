@@ -1,6 +1,6 @@
 # Social planner for Triathlon Altotevere and Atletica Avis Sansepolcro
 
-Private web app, used by one person, to prepare, approve and schedule Instagram and Facebook posts for the two clubs. The full plan is in `plan.md`; the Meta findings and trial script are in `docs/prova-meta.md`.
+Private web app, used by one person, to prepare, approve and schedule Instagram and Facebook posts for the two clubs.
 
 ## Rules
 
@@ -41,7 +41,7 @@ Needs Node 22.18 or later and Docker.
 
 Vercel project on the personal account (not the work one), Supabase project in `eu-west-1`: `vercel.json` keeps the functions next to it, in Dublin.
 
-- Environment variables, Production only: `ALLOWED_EMAIL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`. Never `META_USER_TOKEN`.
+- Environment variables, Production only: `ALLOWED_EMAIL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`.
 - Database changes: `npx supabase db push --remote=<project ref> --dry-run`, then without `--dry-run`. Apply them before deploying the code that needs them.
 - Supabase, Authentication: site URL `https://meta.atleticaavissansepolcro.it`, OAuth server on with path `/oauth/consent` and dynamic registration, new sign-ups off.
 - DNS is on Aruba: only the record of the `meta` subdomain belongs to this app. Never touch the MX records or those of the main website.

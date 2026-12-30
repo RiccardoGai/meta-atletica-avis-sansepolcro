@@ -1,4 +1,4 @@
-/** Minimal Graph API client. Docs checked on 2026-12-29: see docs/prova-meta.md. */
+/** Minimal Graph API client. Docs checked on 2026-12-29. */
 const GRAPH_URL = 'https://graph.facebook.com/v27.0'
 const REQUEST_TIMEOUT_MS = 60_000
 
