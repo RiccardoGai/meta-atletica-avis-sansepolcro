@@ -1,0 +1,28 @@
+# Social planner for Triathlon Altotevere and Atletica Avis Sansepolcro
+
+Private web app, used by one person, to prepare, approve and schedule Instagram and Facebook posts for the two clubs. The full plan is in `plan.md`; the Meta findings and trial script are in `docs/prova-meta.md`.
+
+## Rules
+
+- No post goes out without a person's approval in the app.
+- Code, file names and developer docs in English; everything the user reads in Italian. Page URLs in Italian.
+- Tokens and keys stay on the server: never in `NEXT_PUBLIC_` variables, the repository or the logs.
+- The browser never talks to the database. Every page, action and data function starts with `requireUser()` (`src/lib/session.ts`).
+- The rules that must never break live in the database (`supabase/migrations`): changing an approved post sends it back to draft, and a post that is going out is frozen.
+- Dates are stored in UTC and shown in Europe/Rome.
+
+## Local development
+
+Needs Node 22.18 or later and Docker.
+
+1. `npm install`
+2. `npm run db:start` prints the local URL and keys.
+3. Copy `.env.example` to `.env` and fill it in.
+4. Create the user with the `ALLOWED_EMAIL` address (registration is closed): with the local admin API, or from the Supabase dashboard for the online project.
+5. `npm run dev`
+
+`npm run db:stop` stops the local database and keeps its data.
+
+## Checks
+
+`npm test`, `npm run test:db` (needs the local database), `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`.

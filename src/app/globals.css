@@ -1,0 +1,296 @@
+/* Same style guide as the Atletica Avis Sansepolcro website (src/app/globals.css there):
+   keep colours, sizes and components aligned with it.
+
+   Tailwind CSS v4, without the "preflight" reset, like the website. This file only holds the colours (@theme),
+   a few base rules and the components that repeat; everything else is written with Tailwind classes in the JSX. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@theme static {
+  /* Only the site colours: no default Tailwind palette. */
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  --color-blue-50: #eef4fd;
+  --color-blue-100: #d8e6fa;
+  --color-blue-200: #b0ccf4;
+  --color-blue-300: #7faaea;
+  --color-blue-400: #3c78d2; /* shirt blue: graphics, bars, big numbers */
+  --color-blue-500: #1f63cc;
+  --color-blue-600: #004dbf; /* Altotevere blue: buttons, links, bands */
+  --color-blue-700: #00378c;
+  --color-blue-800: #062b6b;
+  --color-blue-900: #0b1f4a; /* night blue: headings */
+
+  --color-gray-0: #ffffff;
+  --color-gray-50: #f6f8fb;
+  --color-gray-100: #edf1f6;
+  --color-gray-200: #dce3ec;
+  --color-gray-300: #c2ccd8;
+  --color-gray-400: #93a1b3;
+  --color-gray-500: #6a7a8f;
+  --color-gray-600: #4e5d71;
+  --color-gray-700: #394657;
+
+  --color-green: #1e8c4b;
+  --color-warning: #b86e00;
+  --color-error: #c70016;
+
+  /* Names by role: prefer these. */
+  --color-body: var(--color-gray-700);
+  --color-heading: var(--color-blue-900);
+  --color-hero: var(--color-blue-700);
+  --color-action: var(--color-blue-600);
+  --color-action-hover: var(--color-blue-700);
+  --color-line: var(--color-gray-200);
+  --color-page: var(--color-gray-50);
+
+  /* Post statuses: on borders and icons, always next to the written status. */
+  --color-status-draft: var(--color-gray-400);
+  --color-status-approved: var(--color-blue-600);
+  --color-status-publishing: var(--color-blue-400);
+  --color-status-published: var(--color-green);
+  --color-status-late: var(--color-warning);
+  --color-status-error: var(--color-error);
+
+  /* No default text sizes (text-sm, text-xl…): they also change the line height.
+     Use the exact size, e.g. text-[44px]. */
+  --text-*: initial;
+
+  --radius-box: 4px;
+  --container-content: 1280px;
+  --spacing-gutter: clamp(16px, 4vw, 32px);
+
+  /* Design breakpoints (min-width): xs 560, sm 640, md 760, lg 860, xl 1080, menu 1100. */
+  --breakpoint-*: initial;
+  --breakpoint-xs: 35rem;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 47.5rem;
+  --breakpoint-lg: 53.75rem;
+  --breakpoint-xl: 67.5rem;
+  --breakpoint-menu: 68.75rem;
+}
+
+/* Fonts come from next/font (src/app/layout.tsx) as --font-bebas and --font-poppins. */
+@theme inline {
+  --font-display: var(--font-bebas), 'Arial Narrow', Impact, sans-serif;
+  --font-sans: var(--font-poppins), system-ui, sans-serif;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  img {
+    max-width: 100%;
+    display: block;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid var(--color-blue-400);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+/* Components used on several pages. They live in the "components" layer,
+   so a Tailwind class on the same element always wins. */
+@layer components {
+  .wrap {
+    max-width: var(--container-content);
+    margin: 0 auto;
+    padding: 0 var(--spacing-gutter);
+  }
+
+  /* Headings: Bebas Neue, always uppercase */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 0.98;
+    color: var(--color-heading);
+    margin: 0;
+  }
+
+  .eyebrow {
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-gray-600);
+  }
+
+  /* Ribbon with swallow-tail ends */
+  .ribbon {
+    display: inline-block;
+    padding: 7px 22px;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--color-action);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%, 9px 50%);
+  }
+  .ribbon--night {
+    background: var(--color-blue-900);
+  }
+  .ribbon--white {
+    background: #fff;
+    color: var(--color-blue-900);
+  }
+
+  /* Buttons */
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 28px;
+    font: inherit;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-radius: 3px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+  .button--solid {
+    background: var(--color-action);
+    color: #fff;
+  }
+  .button--solid:hover {
+    background: var(--color-action-hover);
+  }
+  .button--outline {
+    background: #fff;
+    color: var(--color-blue-900);
+    border-color: var(--color-blue-900);
+  }
+  .button--outline:hover {
+    background: var(--color-blue-50);
+  }
+  .button--white {
+    background: #fff;
+    color: var(--color-blue-900);
+  }
+  .button--ghost {
+    background: transparent;
+    color: #fff;
+    border-color: #fff;
+  }
+
+  /* Tab to choose between options (standings, groups, seasons) */
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 0 22px;
+    border-radius: 3px;
+    border: 2px solid var(--color-action);
+    background: #fff;
+    color: var(--color-action);
+    font: inherit;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .tab[aria-pressed='true'],
+  .tab[aria-current='page'] {
+    background: var(--color-action);
+    color: #fff;
+  }
+
+  @media (width < 40rem) {
+    .tab {
+      min-height: 44px;
+      padding: 0 11px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+  }
+  .panel {
+    background: #fff;
+    padding: clamp(20px, 3vw, 30px);
+    border-radius: var(--radius-box);
+    border-top: 5px solid var(--color-action);
+  }
+  .panel--blue {
+    background: var(--color-action);
+    color: #fff;
+    border-top: 0;
+  }
+  .panel--blue .display {
+    color: #fff;
+  }
+
+  .empty-state {
+    margin-top: 20px;
+    padding: 36px;
+    border: 2px dashed var(--color-gray-400);
+    border-radius: var(--radius-box);
+    text-align: center;
+  }
+
+  /* Search field */
+  .search-input {
+    font: inherit;
+    font-size: 17px;
+    padding: 0 18px;
+    height: 54px;
+    border: 2px solid var(--color-action);
+    border-radius: 3px;
+    background: #fff;
+    color: var(--color-body);
+    width: 100%;
+  }
+  .field-label {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    color: var(--color-blue-900);
+  }
+}

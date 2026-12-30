@@ -1,0 +1,25 @@
+# dependencies
+node_modules
+
+# build output
+.next
+out
+build
+coverage
+
+# generated / lock files
+package-lock.json
+next-env.d.ts
+*.tsbuildinfo
+
+# static assets and design mockups
+public
+design
+
+# env files
+.env*
+
+# written by hand or by tools
+plan.md
+supabase/config.jsonc
+supabase/.temp
