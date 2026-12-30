@@ -44,3 +44,10 @@ test('more alerts share one email', () => {
   assert.match(text, /Meta non accetta più l’accesso/)
   assert.match(text, /Scadenza: .*30 marzo 2027, ore 12:00/)
 })
+
+test('text from outside never becomes HTML', () => {
+  const { html } = alertEmail([{ ...failed, caption: '<img src=x>', error: '<b>"no"</b>' }], URL)
+  assert.doesNotMatch(html, /<img|<b>/)
+  assert.match(html, /&#60;img src=x&#62;/)
+  assert.match(html, /href="https:\/\/app\.example\/post\/abc"/)
+})
