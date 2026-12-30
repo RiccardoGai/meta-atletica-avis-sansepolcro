@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
       'unused-imports': unusedImports,
     },
     rules: {
+      // Replaced by unused-imports/no-unused-vars below.
+      '@typescript-eslint/no-unused-vars': 'off',
       // Auto-fixable: removes unused imports on save (source.fixAll.eslint).
       'unused-imports/no-unused-imports': 'error',
       'unused-imports/no-unused-vars': [

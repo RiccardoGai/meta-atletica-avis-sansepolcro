@@ -7,8 +7,9 @@ Private web app, used by one person, to prepare, approve and schedule Instagram 
 - No post goes out without a person's approval in the app.
 - Code, file names and developer docs in English; everything the user reads in Italian. Page URLs in Italian.
 - Tokens and keys stay on the server: never in `NEXT_PUBLIC_` variables, the repository or the logs.
-- The browser never talks to the database. Every page, action and data function starts with `requireUser()` (`src/lib/session.ts`).
-- The rules that must never break live in the database (`supabase/migrations`): changing an approved post sends it back to draft, and a post that is going out is frozen.
+- The browser never talks to the database. Every page and server action starts with `requireUser()` (`src/lib/session.ts`); data functions ask for the `Access` it returns.
+- Images are the one exception: the browser uploads each file with a one-time signed address, then the server checks it and converts it to JPEG (`src/lib/images.ts`).
+- The rules that must never break live in the database (`supabase/migrations`): changing an approved post sends it back to draft, `approve_post` always counts as the person (never call it from the MCP server), and a post that is going out is frozen.
 - Dates are stored in UTC and shown in Europe/Rome.
 
 ## Local development

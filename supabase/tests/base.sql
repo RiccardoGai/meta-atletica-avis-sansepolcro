@@ -23,6 +23,9 @@ select is(
   (select count(*)::int from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity),
   0, 'row level security is on for every table');
 
+-- Starts from an empty database, whatever is in the local one: the rollback puts it back.
+delete from public.posts;
+
 -- Fixtures: one approved post with an image and a target
 insert into public.posts (id, brand_id, type, caption, scheduled_at)
 values ('00000000-0000-0000-0000-000000000001', 'atletica', 'single', 'One', now() + interval '1 day');

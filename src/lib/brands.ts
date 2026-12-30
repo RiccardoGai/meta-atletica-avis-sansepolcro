@@ -1,6 +1,7 @@
 import 'server-only'
 
-import { requireUser } from './session'
+import type { Platform } from './post-rules'
+import type { Access } from './session'
 import { createAdminClient } from './supabase'
 
 export interface Brand {
@@ -12,13 +13,12 @@ export interface Brand {
 
 export interface Channel {
   id: string
-  platform: 'facebook' | 'instagram'
+  platform: Platform
   status: 'disconnected' | 'connected' | 'error'
 }
 
-export async function listBrandsWithChannels(): Promise<(Brand & { channels: Channel[] })[]> {
-  await requireUser()
-  const { data, error } = await createAdminClient()
+export async function listBrandsWithChannels(access: Access): Promise<(Brand & { channels: Channel[] })[]> {
+  const { data, error } = await createAdminClient(access)
     .from('brands')
     .select('id, name, logoPath:logo_path, ribbon, channels(id, platform, status)')
     .order('name')

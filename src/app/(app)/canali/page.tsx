@@ -2,10 +2,10 @@ import type { Metadata } from 'next'
 
 import { BrandBadge } from '@/components/BrandBadge'
 import { listBrandsWithChannels, type Channel } from '@/lib/brands'
+import { PLATFORM_LABELS } from '@/lib/post-rules'
+import { requireUser } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'Canali' }
-
-const PLATFORM_LABELS: Record<Channel['platform'], string> = { facebook: 'Facebook', instagram: 'Instagram' }
 
 const STATUS: Record<Channel['status'], { label: string; border: string }> = {
   disconnected: { label: 'Da collegare', border: 'border-gray-400' },
@@ -14,7 +14,7 @@ const STATUS: Record<Channel['status'], { label: string; border: string }> = {
 }
 
 export default async function ChannelsPage() {
-  const brands = await listBrandsWithChannels()
+  const brands = await listBrandsWithChannels(await requireUser())
 
   return (
     <>
