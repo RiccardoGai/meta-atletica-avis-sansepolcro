@@ -1,9 +1,9 @@
 import 'server-only'
 
-type MetaEnvName = 'META_APP_ID' | 'META_APP_SECRET' | 'TOKEN_ENCRYPTION_KEY'
+type MetaEnvName = 'META_ID_APP' | 'META_APP_SECRET' | 'TOKEN_ENCRYPTION_KEY'
 type EnvName = 'ALLOWED_EMAIL' | 'SUPABASE_URL' | 'SUPABASE_PUBLISHABLE_KEY' | 'SUPABASE_SECRET_KEY' | MetaEnvName
 
-const META_NAMES: MetaEnvName[] = ['META_APP_ID', 'META_APP_SECRET', 'TOKEN_ENCRYPTION_KEY']
+const META_NAMES: MetaEnvName[] = ['META_ID_APP', 'META_APP_SECRET', 'TOKEN_ENCRYPTION_KEY']
 
 export function env(name: EnvName): string {
   const value = process.env[name]

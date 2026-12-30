@@ -40,7 +40,7 @@ export async function signInToMeta(): Promise<void> {
     path: '/canali',
     maxAge: 15 * 60,
   })
-  redirect(dialogUrl(env('META_APP_ID'), await callbackUrl(), state))
+  redirect(dialogUrl(env('META_ID_APP'), await callbackUrl(), state))
 }
 
 /** Each field is a club, its value the id of a Facebook page, or empty to leave the club as it is. */

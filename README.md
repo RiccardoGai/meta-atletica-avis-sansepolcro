@@ -25,7 +25,7 @@ Claude prepares drafts through `/api/mcp` (`src/lib/mcp.ts`). There is no tool t
 
 The person signs in with Facebook from the Canali page, then matches each page with its club (`src/app/(app)/canali`). Instagram comes from the page it is linked to and uses the page's token.
 
-- The Meta app needs `<address>/canali/meta` among its valid OAuth redirect URIs, plus `META_APP_ID`, `META_APP_SECRET` and `TOKEN_ENCRYPTION_KEY` on the server.
+- The Meta app needs `<address>/canali/meta` among its valid OAuth redirect URIs, plus `META_ID_APP`, `META_APP_SECRET` and `TOKEN_ENCRYPTION_KEY` on the server.
 - Tokens are encrypted before reaching the database (`src/lib/token-crypto.ts`), in a table apart from the channels.
 - Moving a channel to another page sends its approved posts back to draft.
 - Claude cannot connect channels.
@@ -50,7 +50,7 @@ Needs Node 22.18 or later and Docker.
 
 Vercel project on the personal account (not the work one), Supabase project in `eu-west-1`: `vercel.json` keeps the functions next to it, in Dublin.
 
-- Environment variables, Production only: `ALLOWED_EMAIL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `META_APP_ID`, `META_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`.
+- Environment variables, Production only: `ALLOWED_EMAIL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `META_ID_APP`, `META_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`.
 - Database changes: `npx supabase db push --remote=<project ref> --dry-run`, then without `--dry-run`. Apply them before deploying the code that needs them.
 - Supabase, Authentication: site URL `https://meta.atleticaavissansepolcro.it`, OAuth server on with path `/oauth/consent` and dynamic registration, new sign-ups off.
 - DNS is on Aruba: only the record of the `meta` subdomain belongs to this app. Never touch the MX records or those of the main website.

@@ -25,7 +25,7 @@ export async function GET(request: NextRequest): Promise<Response> {
 
   let outcome: string
   try {
-    const app = { id: env('META_APP_ID'), secret: env('META_APP_SECRET') }
+    const app = { id: env('META_ID_APP'), secret: env('META_APP_SECRET') }
     const token = await exchangeCode(createMetaClient(null), app, await callbackUrl(), code)
     const missing = await missingPermissions(createMetaClient(token))
     if (missing.length === 0) await saveMetaLogin(access, token)
