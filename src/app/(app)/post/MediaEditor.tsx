@@ -3,6 +3,7 @@
 import { useState } from 'react'
 
 import { MediaImage } from '@/components/MediaImage'
+import type { PostType } from '@/lib/post-rules'
 import type { PostImage } from '@/lib/posts'
 
 import { finishUpload, startUpload } from './actions'
@@ -11,12 +12,12 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024
 
 interface Props {
   media: PostImage[]
-  withAltText: boolean
+  type: PostType
   onChange: (update: (media: PostImage[]) => PostImage[]) => void
   onUploading: (uploading: boolean) => void
 }
 
-export function MediaEditor({ media, withAltText, onChange, onUploading }: Props) {
+export function MediaEditor({ media, type, onChange, onUploading }: Props) {
   const [message, setMessage] = useState('')
   const [progress, setProgress] = useState('')
 
@@ -67,6 +68,7 @@ export function MediaEditor({ media, withAltText, onChange, onUploading }: Props
       </label>
       <p className="mt-2 mb-0 text-[14px] text-gray-600">
         Consigliate: 1080×1350 per i post, 1080×1920 per le storie. Le immagini diventano JPEG da sole.
+        {type === 'story' && ' Ogni immagine è una storia: escono una dopo l’altra, in questo ordine.'}
       </p>
       <p role="status" className={progress ? 'm-0 font-semibold text-heading' : 'sr-only'}>
         {progress}
@@ -83,7 +85,7 @@ export function MediaEditor({ media, withAltText, onChange, onUploading }: Props
               <span className="text-[14px] text-gray-600">
                 {index + 1} di {media.length} · {image.width}×{image.height}
               </span>
-              {withAltText && (
+              {type !== 'story' && (
                 <label className="block text-[14px]">
                   Descrizione per chi non vede l’immagine
                   <input

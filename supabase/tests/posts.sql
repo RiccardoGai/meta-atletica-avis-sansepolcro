@@ -3,8 +3,11 @@ create extension if not exists pgtap with schema extensions;
 select plan(27);
 
 -- Starts from an empty database, whatever is in the local one: the rollback puts it back.
-delete from public.posts;
+-- Not "delete": published posts cannot be deleted.
+truncate public.posts cascade;
 delete from public.activity_log;
+-- Approving needs working channels.
+update public.channels set can_publish = true, status = 'connected', meta_id = id::text;
 
 create temp table t (id uuid);
 create function pg_temp.version() returns timestamptz language sql as

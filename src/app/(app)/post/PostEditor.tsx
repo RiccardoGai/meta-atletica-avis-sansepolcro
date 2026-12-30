@@ -15,9 +15,10 @@ import {
 import type { Post, PostImage } from '@/lib/posts'
 import { formatDateTime, romeToUtc, toRomeLocal } from '@/lib/time'
 
-import { approve, remove, save, unapprove } from './actions'
+import { approve, remove, retry, save, unapprove } from './actions'
 import { MediaEditor } from './MediaEditor'
 import { PostPreview } from './PostPreview'
+import { PublishProgress } from './PublishProgress'
 
 interface Props {
   brands: Brand[]
@@ -135,7 +136,7 @@ export function PostEditor({ brands, post, initialBrandId }: Props) {
 
           <MediaEditor
             media={form.media}
-            withAltText={form.type !== 'story'}
+            type={form.type}
             onChange={(update) => setForm((current) => ({ ...current, media: update(current.media) }))}
             onUploading={setUploading}
           />
@@ -187,6 +188,23 @@ export function PostEditor({ brands, post, initialBrandId }: Props) {
               'Nessuna data scelta.'
             )}
           </p>
+          {post && post.status !== 'draft' && post.status !== 'approved' && <PublishProgress post={post} />}
+          {ref && post.status === 'error' && !dirty && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                const uncertain = post.targets.some((target) => target.error === 'uncertain')
+                const question = uncertain
+                  ? 'Hai controllato sul canale che NON sia già uscito? Se è già lì, riprovando uscirebbe due volte.'
+                  : 'Pubblicare subito quello che non è uscito?'
+                if (window.confirm(question)) run(() => retry(ref))
+              }}
+              className="button button--solid mt-5 w-full"
+            >
+              {pending ? 'Attendi…' : 'Riprova ora'}
+            </button>
+          )}
           {post?.frozen ? (
             <p className="mb-0">Il post è in pubblicazione o già uscito: non si può più modificare.</p>
           ) : (

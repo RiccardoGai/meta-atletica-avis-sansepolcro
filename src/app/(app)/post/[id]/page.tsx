@@ -18,6 +18,7 @@ const NOTICES: Record<PostNotice, string> = {
   bozza: 'Modifiche salvate. Il post era approvato: è tornato in bozza e va approvato di nuovo.',
   approvato: 'Post approvato.',
   ritirato: 'Approvazione ritirata: il post è di nuovo una bozza.',
+  riprova: 'Nuovo tentativo in partenza: entro un paio di minuti ricarica la pagina per vedere com’è andata.',
 }
 
 export default async function PostPage({ params, searchParams }: PageProps<'/post/[id]'>) {

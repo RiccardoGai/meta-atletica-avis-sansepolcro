@@ -30,6 +30,18 @@ The person signs in with Facebook from the Canali page, then matches each page w
 - Moving a channel to another page sends its approved posts back to draft.
 - Claude cannot connect channels.
 
+## Publishing
+
+Every minute a timer in the database (`call_publisher`, pg_cron and pg_net) calls `/api/pubblica`, only when something is due. The route answers at once and works in the background (`src/lib/publish.ts`, `src/lib/publish-job.ts`).
+
+- One post at a time on each channel, by time and then by order of creation. The next one waits until the one before is out or has failed.
+- A story publishes its images one after the other. If one fails, the following ones do not go out.
+- Images are prepared on Meta first, hidden; a single request then makes them public. Every step is saved, so a stopped run starts again from there.
+- Nothing goes out twice: `start_sending` gives permission to send only once, and is saved before the request. After an unclear answer, the app first checks on Meta. Instagram containers say whether they were published; Facebook does not, so there the app stops and asks the person.
+- Temporary errors are tried three times. A post more than one hour late does not go out. An error on one channel does not stop the other, and the person can try again from the post.
+- A channel publishes only with `channels.can_publish` on, and posts for the others cannot be approved. It is off for new channels: `update public.channels set can_publish = true where ...`.
+- The timer is off until `publisher_url` and `publisher_secret` (the same as `PUBLISH_SECRET`) are in the Supabase Vault; delete them to stop it.
+
 ## Local development
 
 Needs Node 22.18 or later and Docker.
@@ -50,7 +62,7 @@ Needs Node 22.18 or later and Docker.
 
 Vercel project on the personal account (not the work one), Supabase project in `eu-west-1`: `vercel.json` keeps the functions next to it, in Dublin.
 
-- Environment variables, Production only: `ALLOWED_EMAIL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `META_ID_APP`, `META_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`.
+- Environment variables, Production only: `ALLOWED_EMAIL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `META_ID_APP`, `META_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`, `PUBLISH_SECRET`.
 - Database changes: `npx supabase db push --remote=<project ref> --dry-run`, then without `--dry-run`. Apply them before deploying the code that needs them.
 - Supabase, Authentication: site URL `https://meta.atleticaavissansepolcro.it`, OAuth server on with path `/oauth/consent` and dynamic registration, new sign-ups off.
 - DNS is on Aruba: only the record of the `meta` subdomain belongs to this app. Never touch the MX records or those of the main website.

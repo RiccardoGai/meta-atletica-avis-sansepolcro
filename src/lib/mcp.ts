@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { listBrandsWithChannels } from './brands'
 import { createUpload, processUpload, removeImages } from './images'
-import { approvalProblems, displayStatus, MAX_CAROUSEL_IMAGES } from './post-rules'
+import { approvalProblems, displayStatus, MAX_IMAGES } from './post-rules'
 import {
   deletePost,
   getPost,
@@ -38,11 +38,15 @@ const POST_ERRORS: Record<PostError['code'], string> = {
   frozen: 'The post is being published or is already out: it cannot be changed.',
   not_draft: 'Only drafts can be changed from here. The person can put the post back to draft in the app.',
   incomplete: 'The post is not complete.',
+  not_connected: 'A channel of the post is not connected.',
+  not_error: 'The post has no error.',
 }
 
 const id = z.uuid().describe('Post id')
 const version = z.string().max(40).describe('The version returned with the post you last read')
-const type = z.enum(['single', 'carousel', 'story'])
+const type = z
+  .enum(['single', 'carousel', 'story'])
+  .describe('single: 1 image. carousel: 2 to 20. story: 1 to 20, published in order one after the other')
 const channels = z.array(z.enum(['facebook', 'instagram'])).max(2)
 const caption = z.string().max(20_000).describe('Text of the post, in Italian. Stories are published without it')
 const localDate = z.string().describe('Italian time, e.g. 2026-10-25T18:30')
@@ -81,6 +85,7 @@ export function createClaudeServer(access: Access & { actor: 'claude' }, appOrig
   })
   const full = (post: Post) => ({
     ...summary(post),
+    errors: post.targets.flatMap(({ platform, error }) => (error ? [{ channel: platform, error }] : [])),
     images: post.media.map(({ path, alt, width, height, url }) => ({ path, alt_text: alt, width, height, url })),
     missing_before_approval: post.status === 'draft' ? approvalProblems(post) : [],
   })
@@ -206,7 +211,7 @@ export function createClaudeServer(access: Access & { actor: 'claude' }, appOrig
         caption: caption.optional(),
         images: z
           .array(z.object({ path: z.string(), alt_text: altText.optional() }))
-          .max(MAX_CAROUSEL_IMAGES)
+          .max(MAX_IMAGES)
           .optional()
           .describe(
             'The images to keep, in order, with the path from get_post. Those left out are deleted for good. New ones need attach_media',
@@ -294,15 +299,15 @@ export function createClaudeServer(access: Access & { actor: 'claude' }, appOrig
         images: z
           .array(z.object({ upload_id: z.string(), alt_text: altText.optional() }))
           .min(1)
-          .max(MAX_CAROUSEL_IMAGES),
+          .max(MAX_IMAGES),
       }),
       annotations: writing,
     },
     (args) =>
       run(async () => {
         const post = await readDraft(args.id, args.version)
-        if (post.media.length + args.images.length > MAX_CAROUSEL_IMAGES) {
-          throw new ToolError(`A post can have at most ${MAX_CAROUSEL_IMAGES} images.`)
+        if (post.media.length + args.images.length > MAX_IMAGES) {
+          throw new ToolError(`A post can have at most ${MAX_IMAGES} images.`)
         }
         const added: { path: string; alt: string }[] = []
         try {

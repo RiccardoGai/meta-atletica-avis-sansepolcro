@@ -38,7 +38,7 @@ export function PostPreview({ brand, type, caption, media }: Props) {
         )}
       </div>
       {media.length > 1 && (
-        <div className="flex flex-wrap gap-2 p-4 pb-0">
+        <div className={`flex flex-wrap gap-2 p-4 ${type === 'story' ? '' : 'pb-0'}`}>
           {media.map((item, position) => (
             <button
               key={item.path}

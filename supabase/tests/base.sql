@@ -8,6 +8,7 @@ select results_eq(
   $$values ('atletica', 'night'), ('triathlon', 'blue')$$,
   'the two brands exist, each with its ribbon');
 select is((select count(*)::int from public.channels), 4, 'each brand has Facebook and Instagram');
+update public.channels set status = 'disconnected', meta_id = null;
 select throws_ok(
   $$update public.channels set status = 'connected' where brand_id = 'atletica'$$,
   '23514', null, 'a connected channel needs a Meta id');
@@ -24,7 +25,8 @@ select is(
   0, 'row level security is on for every table');
 
 -- Starts from an empty database, whatever is in the local one: the rollback puts it back.
-delete from public.posts;
+-- Not "delete": published posts cannot be deleted.
+truncate public.posts cascade;
 
 -- Fixtures: one approved post with an image and a target
 insert into public.posts (id, brand_id, type, caption, scheduled_at)

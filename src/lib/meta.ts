@@ -2,18 +2,15 @@
 const GRAPH_URL = 'https://graph.facebook.com/v27.0'
 const REQUEST_TIMEOUT_MS = 60_000
 
-// Meta recommends one status check per minute, for no more than five minutes.
-const POLL_INTERVAL_MS = 60_000
-const MAX_POLLS = 6
+// https://developers.facebook.com/docs/graph-api/guides/error-handling and, for the negative codes and 9007,
+// https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/error-codes
+const TOKEN_CODES = [102, 190]
+const FAULT_CODES = [1, 2, -1, -2]
+const LATER_CODES = [4, 17, 32, 341, 613, 80001, 80002, 9007]
+const INSTAGRAM_PUBLISH_FAULT = 2207008
 
 type Params = Record<string, string>
 type Fetch = typeof fetch
-
-export interface PhotoPost {
-  imageUrl: string
-  caption: string
-  altText?: string
-}
 
 export interface MetaClient {
   get<T>(path: string, params?: Params): Promise<T>
@@ -21,15 +18,24 @@ export interface MetaClient {
 }
 
 export class MetaError extends Error {
-  code: number | undefined
   /** True when Meta may have carried out the request anyway: check there before trying again. */
   uncertain: boolean
+  /** True when the same request may work later. */
+  retryable: boolean
+  /** True when the channel has to be connected again. */
+  tokenRefused: boolean
 
-  constructor(message: string, options: { code?: number; uncertain?: boolean } = {}) {
+  constructor(
+    message: string,
+    options: { status?: number; code?: number; subcode?: number; isPost?: boolean; noAnswer?: boolean } = {},
+  ) {
     super(message)
     this.name = 'MetaError'
-    this.code = options.code
-    this.uncertain = options.uncertain ?? false
+    const { status = 0, code = 0, subcode, isPost = false, noAnswer = false } = options
+    const fault = noAnswer || status >= 500 || FAULT_CODES.includes(code) || subcode === INSTAGRAM_PUBLISH_FAULT
+    this.uncertain = isPost && fault
+    this.retryable = fault || LATER_CODES.includes(code)
+    this.tokenRefused = TOKEN_CODES.includes(code)
   }
 }
 
@@ -52,15 +58,20 @@ export function createMetaClient(token: string | null, fetchFn: Fetch = fetch): 
       })
       data = await response.json()
     } catch (error) {
-      throw new MetaError(`${method} ${path}: no valid answer (${(error as Error).message})`, { uncertain: isPost })
+      throw new MetaError(`${method} ${path}: no valid answer (${(error as Error).message})`, {
+        isPost,
+        noAnswer: true,
+      })
     }
 
     if (!response.ok || data.error) {
       const { message = 'unknown error', code, error_subcode: subcode, error_user_msg: detail } = data.error ?? {}
       const codes = [code, subcode].filter(Boolean).join('/')
       throw new MetaError(`${method} ${path}: HTTP ${response.status}, ${message} (${codes}) ${detail ?? ''}`.trim(), {
+        status: response.status,
         code,
-        uncertain: isPost && response.status >= 500,
+        subcode,
+        isPost,
       })
     }
     return data
@@ -70,77 +81,4 @@ export function createMetaClient(token: string | null, fetchFn: Fetch = fetch): 
     get: (path, params = {}) => request('GET', path, params),
     post: (path, params) => request('POST', path, params),
   }
-}
-
-/** Publishes one photo on a Page and returns the post id. Needs the Page token. */
-export async function publishToFacebook(client: MetaClient, pageId: string, post: PhotoPost): Promise<string> {
-  const photo = await client.post<{ id: string; post_id?: string }>(`/${pageId}/photos`, {
-    url: post.imageUrl,
-    caption: post.caption,
-  })
-  return photo.post_id ?? photo.id
-}
-
-/** Uploads one photo to a Page without publishing it: Meta drops it after about 24 hours. */
-export async function draftOnFacebook(client: MetaClient, pageId: string, post: PhotoPost): Promise<string> {
-  const photo = await client.post<{ id: string }>(`/${pageId}/photos`, {
-    url: post.imageUrl,
-    caption: post.caption,
-    published: 'false',
-  })
-  return photo.id
-}
-
-/** Prepares an Instagram container and returns its id. Nothing goes out until media_publish; it expires after 24 hours. */
-export async function draftOnInstagram(
-  client: MetaClient,
-  instagramId: string,
-  post: PhotoPost,
-  wait: (ms: number) => Promise<unknown> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-): Promise<string> {
-  const container = await client.post<{ id: string }>(`/${instagramId}/media`, {
-    image_url: post.imageUrl,
-    caption: post.caption,
-    ...(post.altText ? { alt_text: post.altText } : {}),
-  })
-
-  for (let poll = 1; ; poll++) {
-    const { status_code: code, status } = await client.get<{ status_code: string; status?: string }>(
-      `/${container.id}`,
-      { fields: 'status_code,status' },
-    )
-    if (code === 'FINISHED') break
-    if (code !== 'IN_PROGRESS' || poll === MAX_POLLS) {
-      throw new MetaError(`Instagram container not ready: ${code} ${status ?? ''}`.trim())
-    }
-    await wait(POLL_INTERVAL_MS)
-  }
-
-  return container.id
-}
-
-/** Publishes one photo on Instagram and returns the media id. */
-export async function publishToInstagram(
-  client: MetaClient,
-  instagramId: string,
-  post: PhotoPost,
-  wait?: (ms: number) => Promise<unknown>,
-): Promise<string> {
-  const containerId = await draftOnInstagram(client, instagramId, post, wait)
-  const media = await client.post<{ id: string }>(`/${instagramId}/media_publish`, { creation_id: containerId })
-  return media.id
-}
-
-/** Returns the problem in Italian, or null when Meta should be able to use the image. */
-export async function checkImage(imageUrl: string, fetchFn: Fetch = fetch): Promise<string | null> {
-  if (!imageUrl.startsWith('https://')) return "L'immagine deve avere un indirizzo https:// pubblico."
-  let response: Response
-  try {
-    response = await fetchFn(imageUrl, { method: 'HEAD', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
-  } catch {
-    return "L'immagine non è raggiungibile."
-  }
-  if (!response.ok) return `L'immagine non è raggiungibile (HTTP ${response.status}).`
-  const type = response.headers.get('content-type') ?? 'sconosciuto'
-  return type.startsWith('image/jpeg') ? null : `L'immagine deve essere JPEG, invece è: ${type}.`
 }

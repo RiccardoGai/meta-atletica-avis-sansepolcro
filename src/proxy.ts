@@ -37,6 +37,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // The MCP server and its metadata have no cookies: they check the token themselves (src/app/api/mcp/route.ts).
-  matcher: ['/((?!_next/static|_next/image|brands/|icon.svg|api/mcp$|\\.well-known/oauth-protected-resource).*)'],
+  // The MCP server, its metadata and the timer have no cookies: they check the token themselves (src/app/api).
+  matcher: [
+    '/((?!_next/static|_next/image|brands/|icon.svg|api/mcp$|api/pubblica$|\\.well-known/oauth-protected-resource).*)',
+  ],
 }

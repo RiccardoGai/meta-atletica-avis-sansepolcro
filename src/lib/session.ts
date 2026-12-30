@@ -3,7 +3,7 @@ import 'server-only'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
 
-import { isAuthorizedEmail } from './access'
+import { isAuthorizedEmail, isSameSecret } from './access'
 import { env } from './env'
 import { createSessionClient, createTokenClient } from './supabase'
 
@@ -12,7 +12,7 @@ import { createSessionClient, createTokenClient } from './supabase'
  * Data functions ask for it as first argument, so none can be called without a check.
  */
 export interface Access {
-  actor: 'person' | 'claude'
+  actor: 'person' | 'claude' | 'timer'
 }
 
 export const getAuthorizedUser = cache(async () => {
@@ -38,4 +38,10 @@ export async function verifyClaudeToken(token: string): Promise<(Access & { acto
   if (!data?.claims.client_id) return null
   const { data: session } = await auth.getUser(token)
   return isAuthorizedEmail(session.user?.email, env('ALLOWED_EMAIL')) ? { actor: 'claude' } : null
+}
+
+/** The timer in the database proves who it is with a shared secret. Null when refused. */
+export function verifyTimer(request: Request): (Access & { actor: 'timer' }) | null {
+  const given = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
+  return given && isSameSecret(given, env('PUBLISH_SECRET')) ? { actor: 'timer' } : null
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { isAuthorizedEmail } from './access.ts'
+import { isAuthorizedEmail, isSameSecret } from './access.ts'
 
 test('only the configured email is authorized', () => {
   assert.equal(isAuthorizedEmail('me@example.it', 'me@example.it'), true)
@@ -14,4 +14,10 @@ test('nobody is authorized when an email is missing', () => {
   assert.equal(isAuthorizedEmail('me@example.it', undefined), false)
   assert.equal(isAuthorizedEmail('', ''), false)
   assert.equal(isAuthorizedEmail(undefined, 'me@example.it'), false)
+})
+
+test('a secret must match exactly, and an empty one never does', () => {
+  assert.equal(isSameSecret('abc', 'abc'), true)
+  assert.equal(isSameSecret('abd', 'abc'), false)
+  assert.equal(isSameSecret('', ''), false)
 })

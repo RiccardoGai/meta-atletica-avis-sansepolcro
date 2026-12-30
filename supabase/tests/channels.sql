@@ -3,7 +3,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(17);
 
 -- Starts from known data, whatever is in the local database: the rollback puts it back.
-delete from public.posts;
+-- Not "delete": published posts cannot be deleted.
+truncate public.posts cascade;
 delete from public.activity_log;
 delete from public.meta_login;
 delete from public.channel_secrets;

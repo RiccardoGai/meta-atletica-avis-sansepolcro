@@ -12,6 +12,7 @@ import {
   getPost,
   PostError,
   reschedulePost,
+  retryPost,
   savePost,
   unapprovePost,
   type PostInput,
@@ -19,7 +20,7 @@ import {
 import { requireUser } from '@/lib/session'
 import { moveToDay, romeToUtc } from '@/lib/time'
 
-export type PostNotice = 'salvato' | 'bozza' | 'approvato' | 'ritirato'
+export type PostNotice = 'salvato' | 'bozza' | 'approvato' | 'ritirato' | 'riprova'
 
 const postRef = z.object({ id: z.uuid(), version: z.string().max(40) })
 type PostRef = z.infer<typeof postRef>
@@ -41,6 +42,8 @@ const MESSAGES: Record<PostError['code'], string> = {
   frozen: 'Il post è in pubblicazione o già uscito: non si può più modificare.',
   not_draft: 'Il post non è una bozza. Ricarica la pagina.',
   incomplete: 'Il post non è completo: controlla data, canali e immagini.',
+  not_connected: 'Un canale di questo post non è collegato o non è ancora attivo. Controlla la pagina Canali.',
+  not_error: 'Il post non ha più errori. Ricarica la pagina.',
 }
 
 /** Runs a change and returns the message to show when it is refused. */
@@ -100,6 +103,12 @@ export async function unapprove(refInput: PostRef): Promise<string> {
   const access = await requireUser()
   const { id, version } = postRef.parse(refInput)
   return (await attempt(() => unapprovePost(access, id, version))) ?? openPost(id, 'ritirato')
+}
+
+export async function retry(refInput: PostRef): Promise<string> {
+  const access = await requireUser()
+  const { id, version } = postRef.parse(refInput)
+  return (await attempt(() => retryPost(access, id, version))) ?? openPost(id, 'riprova')
 }
 
 export async function remove(refInput: PostRef): Promise<string> {

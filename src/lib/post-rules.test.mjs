@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { approvalProblems, displayStatus } from './post-rules.ts'
+import { approvalProblems, displayStatus, publishErrorText } from './post-rules.ts'
 
 const NOW = new Date('2026-12-30T12:00:00Z')
 const image = { width: 1080, height: 1350 }
@@ -26,6 +26,8 @@ test('date, channels and images are mandatory', () => {
   assert.match(problems({ platforms: [] })[0], /canale/)
   assert.match(problems({ media: [] })[0], /immagine/)
   assert.match(problems({ media: [image, image] })[0], /una sola immagine/)
+  assert.deepEqual(problems({ type: 'story', media: Array(20).fill(image) }), [])
+  assert.match(problems({ type: 'story', media: Array(21).fill(image) })[0], /al massimo 20/)
   assert.match(problems({ type: 'carousel' })[0], /da 2 a 20/)
   assert.match(problems({ type: 'carousel', media: Array(21).fill(image) })[0], /da 2 a 20/)
 })
@@ -43,4 +45,10 @@ test('an approved post whose time has passed is late', () => {
   assert.equal(displayStatus(approved, NOW), 'late')
   assert.equal(displayStatus({ ...approved, scheduledAt: '2026-12-30T11:58:00Z' }, NOW), 'approved')
   assert.equal(displayStatus({ ...approved, status: 'draft' }, NOW), 'draft')
+})
+
+test('known publishing errors are explained, the others keep the words of Meta', () => {
+  assert.match(publishErrorText('late'), /ritardo/)
+  assert.equal(publishErrorText('Bad image'), 'Risposta di Meta: Bad image')
+  assert.equal(publishErrorText('toString'), 'Risposta di Meta: toString')
 })

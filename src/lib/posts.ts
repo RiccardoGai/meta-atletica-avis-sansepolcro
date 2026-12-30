@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { removeImages, signImages, storedImageSize } from './images'
-import type { Platform, PostStatus, PostType } from './post-rules'
+import type { Platform, PostStatus, PostType, TargetStatus } from './post-rules'
 import type { Access } from './session'
 import { createAdminClient } from './supabase'
 
@@ -25,8 +25,18 @@ export interface PostImage {
   height: number
 }
 
+/** How the publication is going on one channel. */
+export interface PostTarget {
+  platform: Platform
+  status: TargetStatus
+  error: string | null
+  /** Images of the story already out, or 1 for the other types. */
+  published: number
+}
+
 export interface Post extends PostSummary {
   media: PostImage[]
+  targets: PostTarget[]
   /** True once Meta may already have it on some channel. */
   frozen: boolean
 }
@@ -40,7 +50,7 @@ export interface PostInput {
   media: { path: string; alt: string }[]
 }
 
-const ERROR_CODES = ['stale', 'not_found', 'frozen', 'not_draft', 'incomplete'] as const
+const ERROR_CODES = ['stale', 'not_found', 'frozen', 'not_draft', 'incomplete', 'not_connected', 'not_error'] as const
 type PostErrorCode = (typeof ERROR_CODES)[number]
 
 /** A refusal the person can understand, as opposed to a fault. */
@@ -55,8 +65,13 @@ export class PostError extends Error {
 interface Row extends Omit<PostSummary, 'platforms'> {
   targets: { status: string; channel: { platform: Platform } }[]
 }
-interface FullRow extends Row {
+interface FullRow extends Omit<Row, 'targets'> {
   media: Omit<PostImage, 'url'>[]
+  targets: (Row['targets'][number] & {
+    status: TargetStatus
+    error: string | null
+    publications: { sent: string | null; published: string | null }[]
+  })[]
 }
 
 const SUMMARY_COLUMNS =
@@ -91,13 +106,29 @@ async function withImages(access: Access, rows: FullRow[]): Promise<Post[]> {
   return rows.map(({ media, ...row }) => ({
     ...toSummary(row),
     media: media.map((image) => ({ ...image, url: urls.get(image.path) ?? '' })),
+    targets: row.targets
+      .map(({ status, error, channel, publications }) => ({
+        platform: channel.platform,
+        status,
+        error,
+        published: publications.filter((part) => part.published).length,
+      }))
+      .sort((a, b) => a.platform.localeCompare(b.platform)),
+    // The same rule as post_is_frozen in the database.
     frozen:
       ['publishing', 'published'].includes(row.status) ||
-      row.targets.some((target) => ['publishing', 'published'].includes(target.status)),
+      row.targets.some(
+        (target) =>
+          ['publishing', 'published'].includes(target.status) ||
+          target.publications.some((part) => part.sent || part.published),
+      ),
   }))
 }
 
-const FULL_COLUMNS = `${SUMMARY_COLUMNS}, media:post_media(path:storage_path, alt:alt_text, width, height)`
+const FULL_COLUMNS = `${SUMMARY_COLUMNS.replace(
+  'post_targets(status,',
+  'post_targets(status, error, publications(sent:sending_since, published:published_at),',
+)}, media:post_media(path:storage_path, alt:alt_text, width, height)`
 
 export async function listDrafts(access: Access): Promise<Post[]> {
   const { data, error } = await createAdminClient(access)
@@ -186,4 +217,9 @@ export async function approvePost(access: PersonAccess, id: string, version: str
 
 export async function unapprovePost(access: PersonAccess, id: string, version: string): Promise<void> {
   await call(access, 'unapprove_post', { p_post_id: id, p_version: version })
+}
+
+/** Publishes now, only on the channels that failed and only what is not out yet. */
+export async function retryPost(access: PersonAccess, id: string, version: string): Promise<void> {
+  await call(access, 'retry_post', { p_post_id: id, p_version: version })
 }
