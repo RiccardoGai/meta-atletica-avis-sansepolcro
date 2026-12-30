@@ -2,9 +2,10 @@ import 'server-only'
 
 import { env } from './env'
 import { createMetaClient } from './meta'
-import { listPages, type MetaPage } from './meta-login'
+import { inspectToken, listPages, type MetaPage } from './meta-login'
+import type { Platform } from './post-rules'
 import type { Access } from './session'
-import { createAdminClient } from './supabase'
+import { callDatabase, createAdminClient } from './supabase'
 import { decryptToken, encryptToken } from './token-crypto'
 
 /** Connecting a channel decides where posts go: only the person can do it. */
@@ -75,4 +76,31 @@ export async function connectChannels(
 export async function disconnectChannels(access: PersonAccess): Promise<void> {
   const { error } = await createAdminClient(access).rpc('disconnect_channels')
   if (error) throw new Error(`Cannot disconnect the channels: ${error.message}`)
+}
+
+/** Asks Meta, once a day for each channel, whether its token still works. A refused one shows on the channel. */
+export async function checkTokens(access: Access & { actor: 'timer' }): Promise<void> {
+  const checks = await callDatabase<{ channelId: string; platform: Platform; token: string }[]>(
+    access,
+    'claim_token_checks',
+  )
+  if (!checks.length) return
+  const client = createMetaClient(`${env('META_ID_APP')}|${env('META_APP_SECRET')}`)
+  await Promise.all(
+    checks.map(async ({ channelId, platform, token }) => {
+      try {
+        const plain = decryptToken(token, `channel:${channelId}`, env('TOKEN_ENCRYPTION_KEY'))
+        const { valid, expiresAt } = await inspectToken(client, plain, platform)
+        await callDatabase(access, 'save_token_check', {
+          p_channel_id: channelId,
+          p_token: token,
+          p_valid: valid,
+          p_expires_at: expiresAt,
+        })
+      } catch (error) {
+        // No answer says nothing about the token: the database asks again in an hour.
+        console.error(`Token check of ${channelId} failed: ${(error as Error).message}`)
+      }
+    }),
+  )
 }

@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Canali' }
 const STATUS: Record<Channel['status'], { label: string; border: string }> = {
   disconnected: { label: 'Da collegare', border: 'border-gray-400' },
   connected: { label: 'Collegato', border: 'border-green' },
-  error: { label: 'Errore', border: 'border-error' },
+  error: { label: 'Da ricollegare', border: 'border-error' },
 }
 
 const OUTCOMES: Record<string, { text: string; border: string }> = {
@@ -60,6 +60,15 @@ export default async function ChannelsPage({ searchParams }: PageProps<'/canali'
                     {STATUS[channel.status].label}
                     {channel.status !== 'disconnected' && channel.metaName && `: ${channel.metaName}`}
                   </span>
+                  {channel.status === 'connected' && (
+                    <span className="block text-gray-600">
+                      {channel.checkedAt
+                        ? `Accesso verificato: ${formatDateTime(channel.checkedAt)}. ${
+                            channel.expiresAt ? `Scadenza: ${formatDateTime(channel.expiresAt)}.` : 'Nessuna scadenza.'
+                          }`
+                        : 'Accesso non ancora verificato.'}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { dialogUrl, exchangeCode, listPages, missingPermissions } from './meta-login.ts'
+import { dialogUrl, exchangeCode, listPages, missingPermissions, inspectToken } from './meta-login.ts'
 
 const APP = { id: '123', secret: 'app-secret' }
 const CALLBACK = 'https://example.it/canali/meta'
@@ -84,4 +84,17 @@ test('lists the pages, with or without Instagram, and follows the paging', async
   ])
   assert.equal(calls.length, 2)
   assert.equal(calls[1].params.after, 'next')
+})
+
+test('the check of a token tells validity and expiry', async () => {
+  const inspect = (data, platform) => inspectToken({ get: async () => ({ data }) }, 'token', platform)
+  const data = { is_valid: true, expires_at: 0, data_access_expires_at: 1_800_000_000 }
+  assert.deepEqual(await inspect(data, 'facebook'), { valid: true, expiresAt: null })
+  assert.deepEqual(await inspect(data, 'instagram'), { valid: true, expiresAt: '2027-01-15T08:00:00.000Z' })
+  assert.deepEqual(await inspect({ ...data, expires_at: 1_700_000_000 }, 'instagram'), {
+    valid: true,
+    expiresAt: '2023-11-14T22:13:20.000Z',
+  })
+  assert.deepEqual(await inspect({ is_valid: false, scopes: [] }, 'facebook'), { valid: false, expiresAt: null })
+  await assert.rejects(inspect({}, 'facebook'))
 })

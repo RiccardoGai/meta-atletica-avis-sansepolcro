@@ -6,7 +6,7 @@ import { createMetaClient } from './meta'
 import { PUBLISHERS } from './meta-publish'
 import { publishJob, type Job, type JobStore } from './publish-job'
 import type { Access } from './session'
-import { createAdminClient } from './supabase'
+import { callDatabase as call } from './supabase'
 import { decryptToken } from './token-crypto'
 
 /** Together with the last request in progress, it stays below the five minutes given to the route. */
@@ -81,10 +81,4 @@ async function publishClaimed(access: Access, claimed: ClaimedJob, deadline: num
     { ...job, images: images.map(({ path, alt }) => ({ url: urls.get(path) ?? '', alt })) },
     { client: createMetaClient(token), publisher: PUBLISHERS[job.platform], store, deadline },
   )
-}
-
-async function call<T>(access: Access, name: string, params: Record<string, unknown>): Promise<T> {
-  const { data, error } = await createAdminClient(access).rpc(name, params)
-  if (error) throw new Error(`${name} failed: ${error.message}`)
-  return data as T
 }

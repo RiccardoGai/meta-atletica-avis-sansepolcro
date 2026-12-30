@@ -3,6 +3,7 @@
  * https://developers.facebook.com/docs/facebook-login/guides/advanced/manual-flow
  */
 import type { MetaClient } from './meta'
+import type { Platform } from './post-rules'
 
 const PERMISSIONS = [
   'pages_show_list',
@@ -93,4 +94,24 @@ export async function listPages(client: Pick<MetaClient, 'get'>): Promise<MetaPa
     after = paging?.next ? paging.cursors?.after : undefined
   } while (after)
   return pages
+}
+
+/**
+ * Whether a page token still works, and until when. The client must use the token of the app.
+ * https://developers.facebook.com/docs/graph-api/reference/debug_token/
+ */
+export async function inspectToken(
+  client: Pick<MetaClient, 'get'>,
+  token: string,
+  platform: Platform,
+): Promise<{ valid: boolean; expiresAt: string | null }> {
+  const { data } = await client.get<{
+    data: { is_valid: boolean; expires_at?: number; data_access_expires_at?: number }
+  }>('/debug_token', { input_token: token })
+  if (typeof data?.is_valid !== 'boolean') throw new Error('Meta did not say whether the token is valid')
+  // Access to data ends 90 days after the person last used the app. The page permissions are exempt, but the
+  // Instagram ones are not in that list: https://developers.facebook.com/docs/facebook-login/auth-vs-data
+  const times = [data.expires_at, platform === 'instagram' ? data.data_access_expires_at : 0]
+  const dates = times.filter((time) => time !== undefined && time > 0) as number[]
+  return { valid: data.is_valid, expiresAt: dates.length ? new Date(Math.min(...dates) * 1000).toISOString() : null }
 }

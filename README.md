@@ -42,6 +42,15 @@ Every minute a timer in the database (`call_publisher`, pg_cron and pg_net) call
 - A channel publishes only with `channels.can_publish` on, and posts for the others cannot be approved. It is off for new channels: `update public.channels set can_publish = true where ...`.
 - The timer is off until `publisher_url` and `publisher_secret` (the same as `PUBLISH_SECRET`) are in the Supabase Vault; delete them to stop it.
 
+## Alerts
+
+The app writes to `ALLOWED_EMAIL` when a post does not go out (failed, late or with an unclear outcome), when Meta refuses a channel, and when the access to a channel ends within 14 days.
+
+- The database records each alert together with its cause (`alerts`). The same timer calls the app, which sends them in one email (`src/lib/alerts.ts`). An email that fails is tried again every ten minutes for two days.
+- Once a day the app asks Meta whether each token still works. The Canali page shows the last check and the expiry.
+- Nobody is told if the whole app or the timer stops: the emails start from there. Late posts are reported when it works again.
+- The mailbox is used only for this: not the `postmaster` one.
+
 ## Local development
 
 Needs Node 22.18 or later and Docker.
@@ -62,7 +71,7 @@ Needs Node 22.18 or later and Docker.
 
 Vercel project on the personal account (not the work one), Supabase project in `eu-west-1`: `vercel.json` keeps the functions next to it, in Dublin.
 
-- Environment variables, Production only: `ALLOWED_EMAIL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `META_ID_APP`, `META_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`, `PUBLISH_SECRET`.
+- Environment variables, Production only: `ALLOWED_EMAIL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `META_ID_APP`, `META_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`, `PUBLISH_SECRET`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`.
 - Database changes: `npx supabase db push --remote=<project ref> --dry-run`, then without `--dry-run`. Apply them before deploying the code that needs them.
 - Supabase, Authentication: site URL `https://meta.atleticaavissansepolcro.it`, OAuth server on with path `/oauth/consent` and dynamic registration, new sign-ups off.
 - DNS is on Aruba: only the record of the `meta` subdomain belongs to this app. Never touch the MX records or those of the main website.
